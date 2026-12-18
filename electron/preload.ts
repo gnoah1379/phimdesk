@@ -2,8 +2,8 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { UpdateInfo } from "./updater";
 
 contextBridge.exposeInMainWorld("phimdesk", {
-  resolveStream: (embedUrl: string): Promise<string> =>
-    ipcRenderer.invoke("resolve-stream", embedUrl),
+  resolveStream: (embedUrl: string, sourcePageUrl?: string): Promise<string> =>
+    ipcRenderer.invoke("resolve-stream", embedUrl, sourcePageUrl),
 
   checkForUpdate: (): Promise<UpdateInfo | null> => ipcRenderer.invoke("check-for-update"),
 

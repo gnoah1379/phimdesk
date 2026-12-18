@@ -408,20 +408,20 @@ trang không tồn tại. Phim trùng giữa các trang được lọc theo `slu
 nên các trang liền nhau có thể đẩy trùng nhau. `InfiniteSentinel` đặt `IntersectionObserver` với
 `root` là thẻ `<main>` (vùng cuộn thật) và `rootMargin: 800px` để tải trước khi người dùng chạm đáy.
 
-**Phát phim** thì phức tạp hơn, vì nguồn không trả link `.m3u8` công khai:
+**Phát phim** cần thêm bước phân giải vì API chi tiết chỉ trả link `embed` cho mỗi tập:
 
 1. Renderer gọi `window.phimdesk.resolveStream(embedUrl)` (preload → IPC `resolve-stream`)
-2. `electron/stream.ts` tải trang embed bằng User-Agent của Safari trên macOS. Nhánh Apple của
-   nguồn trả về playlist HLS thường, không bị mã hoá như nhánh web
-3. Tìm link playlist trong thuộc tính `data-obf` (chuỗi base64 chứa JSON), có phương án dự phòng
-   là quét regex `.m3u8` trong HTML
-4. Đọc playlist, ghi nhớ hostname của playlist và của toàn bộ segment vào một bảng
-5. `session.webRequest.onBeforeSendHeaders` chèn `User-Agent` Safari và `Referer` đúng cho mọi
-   request tới các hostname đó; `onHeadersReceived` ghi đè `Access-Control-Allow-Origin: *`
-6. Renderer nhận URL playlist và đưa thẳng cho Video.js
+2. `electron/stream.ts` tải trang embed bằng Electron Session để dùng Chromium network stack và
+   cookie của ứng dụng
+3. Với host mới, đọc cấu hình `stream-bootstrap`, gọi API bootstrap cùng host, rồi giải mã
+   envelope và playlist AES-GCM. Các host cũ vẫn dùng `data-obf` hoặc URL `.m3u8` trong HTML
+4. Playlist đã giải mã được phục vụ qua một URL localhost tạm; các URI bên trong được đổi thành
+   URL tuyệt đối để Video.js tải segment và khóa từ CDN
+5. `session.webRequest` chèn `Referer` và `User-Agent` cần thiết cho request tới các host stream,
+   đồng thời sửa `Access-Control-Allow-Origin: *`
 
-Nhờ vậy không cần proxy nội bộ: Chromium tự tải playlist và segment, chỉ khác là header được
-tiến trình main sửa lại trước khi gửi đi.
+Chromium tải playlist giải mã từ localhost và các segment trực tiếp từ CDN; tiến trình main sửa
+header của request tới CDN trước khi gửi đi.
 
 Nếu bất kỳ bước nào lỗi, `Player.tsx` tự chuyển sang `<iframe>` trình phát của nguồn và hiện nút
 "Thử phát trực tiếp lại".

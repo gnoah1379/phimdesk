@@ -9,7 +9,7 @@ interface UpdateInfo {
 
 interface Window {
   phimdesk: {
-    resolveStream(embedUrl: string): Promise<string>;
+    resolveStream(embedUrl: string, sourcePageUrl?: string): Promise<string>;
     checkForUpdate(): Promise<UpdateInfo | null>;
     onUpdateAvailable(callback: (info: UpdateInfo) => void): () => void;
   };

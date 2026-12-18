@@ -99,6 +99,7 @@ export function Watch() {
       <Player
         key={`${serverIndex}:${episode.slug}`}
         embedUrl={episode.embed}
+        sourcePageUrl={`https://phim.nguonc.com/phim/${encodeURIComponent(movie.slug)}`}
         poster={movie.poster_url}
         startAt={startAt}
         onProgress={onProgress}

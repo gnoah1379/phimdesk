@@ -49,7 +49,9 @@ function createWindow() {
   }, 4000);
 }
 
-ipcMain.handle("resolve-stream", async (_event, embedUrl: string) => resolveStream(embedUrl));
+ipcMain.handle("resolve-stream", async (event, embedUrl: string, sourcePageUrl?: string) =>
+  resolveStream(embedUrl, event.sender.session, sourcePageUrl),
+);
 ipcMain.handle("check-for-update", () => checkForUpdate());
 
 void app.whenReady().then(() => {

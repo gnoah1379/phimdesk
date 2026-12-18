@@ -5,6 +5,7 @@ import "video.js/dist/video-js.css";
 
 interface Props {
   embedUrl: string;
+  sourcePageUrl?: string;
   poster?: string;
   startAt?: number;
   onProgress: (position: number, duration: number) => void;
@@ -19,7 +20,14 @@ const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SEEK_STEP = 10;
 const VOLUME_STEP = 0.1;
 
-export function Player({ embedUrl, poster, startAt = 0, onProgress, onEnded }: Props) {
+export function Player({
+  embedUrl,
+  sourcePageUrl,
+  poster,
+  startAt = 0,
+  onProgress,
+  onEnded,
+}: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<VjsPlayer | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +68,7 @@ export function Player({ embedUrl, poster, startAt = 0, onProgress, onEnded }: P
     setNotice(null);
 
     window.phimdesk
-      .resolveStream(embedUrl)
+      .resolveStream(embedUrl, sourcePageUrl)
       .then((src) => {
         if (cancelled || !hostRef.current) return;
         setMode("native");
@@ -135,7 +143,7 @@ export function Player({ embedUrl, poster, startAt = 0, onProgress, onEnded }: P
       playerRef.current?.dispose();
       playerRef.current = null;
     };
-  }, [embedUrl, attempt, poster, fallback]);
+  }, [embedUrl, sourcePageUrl, attempt, poster, fallback]);
 
   // Phím tắt bắt ở cấp document: không cần bấm vào player trước mới dùng được,
   // và Space không còn kích hoạt nút đang focus của trang.
