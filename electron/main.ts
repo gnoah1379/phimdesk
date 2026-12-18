@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";
 import path from "node:path";
 import { installStreamHeaderRules, resolveStream } from "./stream";
 import { checkForUpdate } from "./updater";
@@ -55,6 +55,11 @@ ipcMain.handle("resolve-stream", async (event, embedUrl: string, sourcePageUrl?:
 ipcMain.handle("check-for-update", () => checkForUpdate());
 
 void app.whenReady().then(() => {
+  // Windows/Linux: bỏ menu mặc định của Electron (File/Edit/View...) vì app không
+  // dùng tới, và nó vẫn hiện cả khi xem phim toàn màn hình. macOS giữ menu vì
+  // nó nằm ở thanh hệ thống và là nơi cung cấp Cmd+Q, Cmd+C/V.
+  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
+
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
