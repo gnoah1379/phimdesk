@@ -286,50 +286,17 @@ Hai workflow trong `.github/workflows/`:
 | `ci.yml` | Push hoặc pull request vào `main` | `npm ci` + `npm run build` trên `ubuntu-latest` — chỉ kiểm tra kiểu và build có qua không, không đóng gói |
 | `release.yml` | Push tag dạng `vX.Y.Z` | Đóng gói cả ba nền tảng song song, gộp thành một bản phát hành trên GitHub |
 
-### Cách tạo bản phát hành mới
+Hướng dẫn phát hành đầy đủ (checklist, theo dõi workflow, xử lý sự cố như job macOS không nhận
+được runner) nằm trong [docs/RELEASE.md](docs/RELEASE.md). Tóm tắt:
 
 ```bash
-# 1. Bump phiên bản trong package.json (tự commit + tạo tag cùng lúc)
-npm version patch      # 0.1.1 → 0.1.2, hoặc: minor / major
-
-# 2. Đẩy cả commit lẫn tag lên
-git push --follow-tags
+npm version patch      # bump version + commit + tag, hoặc: minor / major
+git push --follow-tags # tag vX.Y.Z kích hoạt release.yml
 ```
 
-`npm version patch` tự sửa `"version"` trong `package.json`, tạo commit `0.1.2` và tag `v0.1.2`.
-Tag đẩy lên sẽ kích hoạt `release.yml`:
-
-1. Job `build` chạy đồng thời trên 3 runner (`macos-latest`, `windows-latest`, `ubuntu-latest`),
-   mỗi runner build và đóng gói cho đúng hệ điều hành của nó — **không cross-build**, nên không
-   cần Wine hay công cụ giả lập nào
-2. Mỗi job kiểm tra tag có khớp `"version"` trong `package.json` không trước khi build, sai thì
-   dừng ngay kèm thông báo lỗi rõ ràng (tránh phát hành nhầm phiên bản)
-3. Job `publish` tải kết quả cả 3 job về, tính `SHA256SUMS.txt`, rồi tạo một GitHub Release duy
-   nhất chứa cả 4 file cài đặt — tách thành job riêng (chạy sau khi `build` xong cả 3) để tránh 3
-   lệnh tạo release chạy song song tranh nhau trên cùng một tag
-
-Theo dõi tiến trình: tab **Actions** trên GitHub, hoặc `gh run watch` nếu đã cài GitHub CLI. Kết
-quả xuất hiện tại `https://github.com/gnoah1379/phimdesk/releases`.
-
-**Lưu ý:** không dùng `electron-builder --publish` — nó tự phát hiện đang chạy trên CI + có tag
-rồi cố publish thẳng lên GitHub, đòi `GH_TOKEN` mà ta không truyền vào cho bước build (vì việc
-publish đã do job `publish` đảm nhiệm). `package.json` đặt `"publish": null` để tắt hẳn hành vi
-tự động này.
-
-### Muốn sửa lại release đã lỡ tạo sai tag
-
-Tag Git không tự sửa được, phải xoá rồi tạo lại:
-
-```bash
-git tag -d v0.1.2
-git push origin :refs/tags/v0.1.2
-# sửa lại commit nếu cần, rồi:
-git tag -a v0.1.2 -m "..."
-git push origin v0.1.2
-```
-
-Nếu GitHub Release cũ đã được tạo, xoá trước bằng `gh release delete v0.1.2` (không xoá tag) để
-tránh nhầm với bản cũ.
+Job `build` đóng gói song song trên runner macOS, Windows và Linux thật (không cross-build). Job
+`publish` gom kết quả, tính `SHA256SUMS.txt` và tạo GitHub Release. Nếu một nền tảng lỗi, nó vẫn
+phát hành các bản còn lại, và có thể bổ sung bản thiếu bằng "Re-run failed jobs".
 
 ---
 
