@@ -78,8 +78,13 @@ jobs:
 
   # Gộp cả 3 nền tảng thành một GitHub Release duy nhất. Tách job riêng để
   # không có 3 lệnh `gh release create` chạy song song tranh nhau trên cùng tag.
+  #
+  # Vẫn chạy khi một nền tảng build lỗi (ví dụ runner macOS hết chỗ, job bị hủy
+  # vì không nhận được máy): phát hành các bản đã có, bản thiếu bổ sung sau bằng
+  # "Re-run failed jobs" — lúc đó release đã tồn tại nên chỉ tải thêm file lên.
   publish:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +105,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
-          gh release create "$TAG" \
-            artifacts/* \
-            --title "PhimDesk $TAG" \
-            --generate-notes
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" \
+              artifacts/* \
+              --title "PhimDesk $TAG" \
+              --generate-notes
+          fi
