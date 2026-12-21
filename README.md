@@ -412,6 +412,13 @@ trước. Chỉ khi con trỏ đang ở ô nhập liệu thì phím mới trả 
 | `F` | Toàn màn hình (`Esc` để thoát) |
 | `I` | Thu nhỏ cửa sổ nổi (Picture-in-Picture) |
 | `<` / `>` | Giảm / tăng tốc độ phát |
+| `C` (`Shift+C` đi ngược) | Cắt khung lần lượt: mặc định, lấp đầy khung, 16:9, 16:10, 4:3, 5:4, 1:1, 1.85:1, 2.21:1, 2.35:1, 2.39:1 |
+| `Z` (`Shift+Z` đi ngược) | Thu phóng lần lượt: 1×, 1.25×, 1.5×, 1.75×, 2× |
+
+Hai nút cắt khung và thu phóng nằm trên thanh điều khiển, cạnh nút Picture-in-Picture. Icon chuyển
+màu đỏ khi đang khác mặc định. Lựa chọn được giữ khi chuyển tập trong cùng một phim, và trở về mặc
+định khi mở phim khác hoặc khởi động lại app. Vì xử lý bằng CSS trên thẻ `<video>`, cửa sổ nổi
+Picture-in-Picture vẫn hiện hình gốc.
 
 ---
 

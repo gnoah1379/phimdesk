@@ -266,6 +266,60 @@ body {
   background-color: rgb(255 255 255 / 0.12);
 }
 
+/* Cắt khung / thu phóng: hình được phóng bằng transform nên phải che phần tràn. */
+.video-js {
+  overflow: hidden;
+}
+
+.video-js .vjs-tech {
+  transition:
+    transform 0.2s ease,
+    clip-path 0.2s ease;
+}
+
+.video-js .vjs-frame-button .vjs-icon-placeholder::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translate(-50%, -50%);
+  background-color: currentColor;
+  -webkit-mask: var(--frame-icon) center / contain no-repeat;
+  mask: var(--frame-icon) center / contain no-repeat;
+}
+
+.video-js .vjs-frame-crop {
+  --frame-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 2v14a2 2 0 0 0 2 2h14'/><path d='M18 22V8a2 2 0 0 0-2-2H2'/></svg>");
+}
+
+.video-js .vjs-frame-zoom {
+  --frame-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.3-4.3'/><path d='M11 8v6'/><path d='M8 11h6'/></svg>");
+}
+
+/* Đang cắt/phóng khác mặc định: icon đổi sang màu thương hiệu. */
+.video-js .vjs-frame-button.is-active .vjs-icon-placeholder::before {
+  background-color: var(--brand);
+}
+
+.video-js .vjs-menu-button-popup.vjs-frame-button .vjs-menu {
+  width: 8.5rem;
+  left: -2.95rem;
+}
+
+.video-js .vjs-menu li.vjs-menu-title,
+.video-js .vjs-menu li.vjs-menu-title:hover {
+  margin: 0 0 0.2rem;
+  padding: 0.35rem 0.9rem 0.3rem;
+  background: none;
+  color: rgb(161 161 170);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: default;
+}
+
 /* Nút phát lớn ở giữa. */
 .video-js .vjs-big-play-button {
   width: 5rem;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import videojs from "video.js";
 import type VjsPlayer from "video.js/dist/types/player";
 import "video.js/dist/video-js.css";
+import { CROP_OPTIONS, FrameController, installFrameControls, zoomLabel } from "./videoFrame";
 
 interface Props {
   embedUrl: string;
@@ -30,6 +31,7 @@ export function Player({
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<VjsPlayer | null>(null);
+  const frameRef = useRef<FrameController | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const hintTimerRef = useRef<number | null>(null);
   const progressRef = useRef(onProgress);
@@ -95,6 +97,7 @@ export function Player({
           sources: [{ src, type: "application/x-mpegURL" }],
         });
         playerRef.current = player;
+        frameRef.current = installFrameControls(player, sourcePageUrl ?? embedUrl);
 
         player.volume(readNumber(VOLUME_KEY, 1, 0));
         player.playbackRate(readNumber(RATE_KEY, 1, 0.25));
@@ -140,6 +143,7 @@ export function Player({
       cancelled = true;
       if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
       hintRef.current = null;
+      frameRef.current = null;
       playerRef.current?.dispose();
       playerRef.current = null;
     };
@@ -156,7 +160,7 @@ export function Player({
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
 
-      if (!handleShortcut(player, event, showHint)) return;
+      if (!handleShortcut(player, frameRef.current, event, showHint)) return;
       event.preventDefault();
       event.stopPropagation();
     }
@@ -208,7 +212,7 @@ export function Player({
       ) : (
         <p className="text-xs text-zinc-600">
           Phím tắt: Space/K phát–dừng · ←/→ tua 10s · ↑/↓ âm lượng · 0–9 nhảy tới % · M tắt tiếng ·
-          F toàn màn hình · I thu nhỏ · {"<"}/{">"} tốc độ
+          F toàn màn hình · I thu nhỏ · {"<"}/{">"} tốc độ · C cắt khung · Z thu phóng
         </p>
       )}
     </div>
@@ -217,6 +221,7 @@ export function Player({
 
 function handleShortcut(
   player: VjsPlayer,
+  frame: FrameController | null,
   event: KeyboardEvent,
   showHint: (text: string) => void,
 ): boolean {
@@ -295,6 +300,21 @@ function handleShortcut(
     case "I":
       if (document.pictureInPictureElement) void document.exitPictureInPicture();
       else void player.requestPictureInPicture().catch(() => undefined);
+      return true;
+
+    // Như VLC: C/Z xoay vòng các mức, giữ Shift để đi ngược lại.
+    case "c":
+    case "C":
+      if (!frame) return false;
+      frame.setCrop(frame.cropIndex + (event.shiftKey ? -1 : 1));
+      showHint(`Cắt khung: ${CROP_OPTIONS[frame.cropIndex].label}`);
+      return true;
+
+    case "z":
+    case "Z":
+      if (!frame) return false;
+      frame.setZoom(frame.zoomIndex + (event.shiftKey ? -1 : 1));
+      showHint(`Thu phóng: ${zoomLabel(frame.zoomValue)}`);
       return true;
 
     case "<":
