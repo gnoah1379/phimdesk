@@ -385,6 +385,79 @@ async function serveLocalPlaylist(playlist: string, playlistUrl: string, referer
   return `${await ensureManifestServer()}/${id}.m3u8`;
 }
 
+const LEADING_SEGMENT_PROBES = 5;
+
+/**
+ * Một số CDN chặn cứng đoạn đầu tiên của playlist (Cloudflare trả 403 cho
+ * streamaaa0000 dù header đúng, các đoạn sau vẫn tải được). Video.js thử lại
+ * đoạn đó mãi nên trình phát quay vòng ở giây 0. Thử trước vài đoạn đầu và bỏ
+ * những đoạn bị chặn; phim chỉ mất vài giây đầu thay vì không phát được.
+ */
+async function dropBlockedLeadingSegments(
+  session: Session,
+  playlist: string,
+  playlistUrl: string,
+  referer: string,
+): Promise<string> {
+  // Playlist gốc (master) chỉ trỏ tới playlist con, không có segment để thử.
+  if (playlist.includes("#EXT-X-STREAM-INF")) return playlist;
+
+  const lines = playlist.split(/\r?\n/);
+  const segmentLines: number[] = [];
+  for (let i = 0; i < lines.length && segmentLines.length < LEADING_SEGMENT_PROBES; i++) {
+    const trimmed = lines[i].trim();
+    if (trimmed && !trimmed.startsWith("#")) segmentLines.push(i);
+  }
+
+  let blocked = 0;
+  for (const index of segmentLines) {
+    const url = new URL(lines[index].trim(), playlistUrl).toString();
+    registerStreamUrl(url, referer);
+    const status = await probeSegment(session, url, referer);
+    if (status !== 403) break;
+    blocked++;
+  }
+  // Không bị chặn, hoặc chặn hết các đoạn đã thử (lỗi khác, để trình phát báo).
+  if (blocked === 0 || blocked === segmentLines.length) return playlist;
+
+  const removed = new Set<number>();
+  for (const index of segmentLines.slice(0, blocked)) {
+    removed.add(index);
+    // Bỏ cả các tag mô tả riêng đoạn đó; giữ tag áp dụng cho các đoạn sau (KEY, MAP...).
+    for (let i = index - 1; i >= 0; i--) {
+      const tag = lines[i].trim();
+      if (/^#EXT(INF|-X-BYTERANGE|-X-PROGRAM-DATE-TIME|-X-DISCONTINUITY)\b/.test(tag)) removed.add(i);
+      else if (tag.startsWith("#")) continue;
+      else break;
+    }
+  }
+
+  return lines
+    .filter((_, i) => !removed.has(i))
+    .map((line) =>
+      // Giữ đúng số thứ tự đoạn: IV mặc định của AES-128 tính theo số này.
+      line.replace(/^(#EXT-X-MEDIA-SEQUENCE:)(\d+)/, (_m, tag: string, seq: string) => `${tag}${Number(seq) + blocked}`),
+    )
+    .join("\n");
+}
+
+async function probeSegment(session: Session, url: string, referer: string): Promise<number> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await session.fetch(url, {
+      headers: { Range: "bytes=0-1023", Referer: referer, "User-Agent": APPLE_UA },
+      signal: controller.signal,
+    });
+    await res.body?.cancel();
+    return res.status;
+  } catch {
+    return 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Resolve legacy embeds and the current AES-GCM bootstrap player flow. */
 export async function resolveStream(
   embedUrl: string,
@@ -437,7 +510,10 @@ export async function resolveStream(
     throw new Error("nguồn không trả về playlist HLS hợp lệ");
   }
 
-  if (encrypted) return serveLocalPlaylist(playlist, playlistUrl, mediaReferer);
+  const trimmed = await dropBlockedLeadingSegments(session, playlist, playlistUrl, mediaReferer);
+  if (encrypted || trimmed !== playlist) {
+    return serveLocalPlaylist(trimmed, playlistUrl, mediaReferer);
+  }
 
   // Prime the host map for the playlist URL itself and any URI that appears
   // directly in it before Video.js starts loading the manifest.
